@@ -22,6 +22,11 @@
  * - 이름·요청사항에 고료 요청으로 보이는 내용이 있으면 그 칸을 노란색 + 굵게 표시한다
  * - 브랜드 컬럼은 페이지가 보낸 브랜드 목록(전체 지원이면 그 페이지의 모든 브랜드)에만 체크
  * - 값은 1행 제목을 보고 같은 이름의 칸에 넣으므로, 컬럼이 추가되거나 순서가 바뀌어도 어긋나지 않는다
+ * - 쿼드쎄라 비포 사진은 구글 드라이브 'SIRIAI 쿼드쎄라 비포 사진' 폴더에 저장하고, 시트 맨 뒤 '쿼드쎄라 비포 사진' 칸에 링크를 남긴다
+ *
+ * 사진 저장 기능 첫 설정 (한 번만)
+ * - 코드를 붙여넣은 뒤 함수 목록에서 setupPhotoFolder 를 골라 [실행] → 드라이브 권한 승인
+ * - 그다음 [배포 관리] → 새 버전으로 배포
  */
 
 var SHEET_NAME = '시트1';
@@ -46,6 +51,11 @@ var EXTRA_BRAND_COLUMNS = [
 
 var ALL_BRAND_COLUMNS = BRAND_COLUMNS.concat(EXTRA_BRAND_COLUMNS);
 
+// 쿼드쎄라 비포 사진: 드라이브에 저장한 사진 링크를 맨 뒤 칸에 줄바꿈으로 남긴다.
+var PHOTO_COLUMN = '쿼드쎄라 비포 사진';
+var PHOTO_FOLDER_NAME = 'SIRIAI 쿼드쎄라 비포 사진';
+var MAX_PHOTOS = 3;
+
 var INFO_COLUMNS = [
   '이름',
   '인스타그램',
@@ -60,7 +70,8 @@ var INFO_COLUMNS = [
 var HEADERS = ['제출일시', '구분', '고료', '지원유형']
   .concat(BRAND_COLUMNS)
   .concat(INFO_COLUMNS)
-  .concat(EXTRA_BRAND_COLUMNS);
+  .concat(EXTRA_BRAND_COLUMNS)
+  .concat([PHOTO_COLUMN]);
 
 // 앞자리 0이 사라지지 않도록 텍스트로 저장할 컬럼
 var TEXT_COLUMNS = ['제출일시', '휴대폰', '우편번호'];
@@ -69,7 +80,8 @@ var TEXT_COLUMNS = ['제출일시', '휴대폰', '우편번호'];
 var COLUMN_WIDTHS = {
   '제출일시': 150, '구분': 60, '고료': 90, '지원유형': 80,
   '이름': 100, '인스타그램': 230, '휴대폰': 130, '이메일': 190,
-  '우편번호': 80, '배송지 주소': 340, '요청사항': 280, '동의여부': 70
+  '우편번호': 80, '배송지 주소': 340, '요청사항': 280, '동의여부': 70,
+  '쿼드쎄라 비포 사진': 320
 };
 
 // 고료별 색 — 행 전체는 옅게, 고료 칸은 진하게. 새 고료가 생기면 색을 추가한다.
@@ -147,6 +159,7 @@ function appendApplication_(data) {
   ALL_BRAND_COLUMNS.forEach(function (col) {
     values[col] = brandsArr.indexOf(col) > -1;
   });
+  values[PHOTO_COLUMN] = savePhotos_(data, values['제출일시']);
 
   var row = header.map(function (name) {
     return Object.prototype.hasOwnProperty.call(values, name) ? values[name] : '';
@@ -182,6 +195,35 @@ function appendApplication_(data) {
       sheet.getRange(nextRow, c + 1).setBackground(FEE_HIGHLIGHT).setFontWeight('bold');
     }
   });
+}
+
+// 비포 사진을 드라이브 폴더에 저장하고 링크를 줄바꿈으로 이어 돌려준다.
+// 저장에 실패해도 지원 내용은 시트에 남도록, 오류는 칸에 적고 넘어간다.
+function savePhotos_(data, submittedAt) {
+  var photos = Array.isArray(data.before_photos) ? data.before_photos.slice(0, MAX_PHOTOS) : [];
+  photos = photos.filter(function (p) { return p && typeof p.data === 'string' && p.data; });
+  if (!photos.length) return '';
+  try {
+    var folder = getPhotoFolder_();
+    var base = String(submittedAt).replace(/[^0-9]/g, '') + '_' +
+      (String(data.name || '이름없음').replace(/[\\\/:*?"<>|\s]/g, '').slice(0, 20) || '이름없음');
+    return photos.map(function (p, i) {
+      var blob = Utilities.newBlob(Utilities.base64Decode(p.data), 'image/jpeg', base + '_' + (i + 1) + '.jpg');
+      return folder.createFile(blob).getUrl();
+    }).join('\n');
+  } catch (err) {
+    return '사진 저장 실패: ' + err;
+  }
+}
+
+function getPhotoFolder_() {
+  var it = DriveApp.getFoldersByName(PHOTO_FOLDER_NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(PHOTO_FOLDER_NAME);
+}
+
+// 처음 한 번 편집기에서 실행: 드라이브 권한을 승인하고 사진 폴더를 만든다. (로그에 폴더 주소가 나온다)
+function setupPhotoFolder() {
+  Logger.log(getPhotoFolder_().getUrl());
 }
 
 function getOrCreateSheet() {

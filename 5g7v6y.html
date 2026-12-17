@@ -268,6 +268,16 @@
         <div id="brandGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;"></div>
       </div>
 
+      <!-- 쿼드쎄라 지원 시 주의사항 + 비포 사진 (쿼드쎄라를 고르거나 전체 지원일 때만 보임) -->
+      <div id="quadBox" style="display: none; padding: 18px 20px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid var(--accent);">
+        <div style="font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 8px;">📸 쿼드쎄라 지원 시 주의사항</div>
+        <p style="margin: 0; font-size: 13px; line-height: 1.65; color: var(--text); word-break: keep-all;">쿼드쎄라는 뷰티 디바이스 사용에 따른 <b>비포 &amp; 애프터 소구가 필수</b>입니다. 현재 피부 상태를 확인할 수 있는 <b>비포 사진</b>을 첨부해 주시면 감사하겠습니다.</p>
+        <label class="lbl" style="margin-top: 14px;"><span>비포 사진 첨부 <span style="color: var(--muted); font-weight: 400;">(최대 3장 · 캠페인 선정 검토용)</span></span>
+          <input type="file" id="beforePhotos" accept="image/*" multiple class="field" style="padding: 10px; background: var(--surface);">
+        </label>
+        <div id="beforePreview" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;"></div>
+      </div>
+
 
       <!-- fields -->
       <div style="display: grid; grid-template-columns: 1fr; gap: 18px;">
@@ -379,6 +389,66 @@
   document.getElementById('mqA').innerHTML = aHtml;
   document.getElementById('mqB').innerHTML = bHtml;
 
+  // 쿼드쎄라: 지원 시 주의사항 + 비포 사진(선택). 쿼드쎄라를 고르거나 전체 지원일 때만 보인다.
+  // 사진은 긴 변 1600px JPEG로 줄여서 보낸다. (시트 스크립트가 구글 드라이브에 저장하고 링크를 남긴다)
+  var QUAD = 'Quadthera (쿼드쎄라)';
+  var MAX_PHOTOS = 3;
+  var quadBox = document.getElementById('quadBox');
+  var photoInput = document.getElementById('beforePhotos');
+  var photoPreview = document.getElementById('beforePreview');
+  var beforePhotos = [];
+  var photoPending = 0;
+  function quadIncluded() { return supportType === 'all' || (selected || []).indexOf(QUAD) > -1; }
+  function updateQuadBox() { if (quadBox) quadBox.style.display = quadIncluded() ? 'block' : 'none'; }
+  function resizeImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * s);
+        c.height = Math.round(img.naturalHeight * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+  function renderPhotos() {
+    photoPreview.innerHTML = beforePhotos.map(function (p, i) {
+      return '<div style="position:relative;width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff;">' +
+        '<img src="' + p.dataUrl + '" alt="비포 사진 ' + (i + 1) + '" style="width:100%;height:100%;object-fit:cover;display:block;">' +
+        '<button type="button" data-rm="' + i + '" aria-label="사진 삭제" style="position:absolute;top:3px;right:3px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:22px;cursor:pointer;padding:0;">✕</button>' +
+        '</div>';
+    }).join('');
+  }
+  if (photoInput) {
+    photoInput.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(photoInput.files || []);
+      photoInput.value = '';
+      var room = MAX_PHOTOS - beforePhotos.length - photoPending;
+      if (files.length > room) showError('비포 사진은 최대 ' + MAX_PHOTOS + '장까지 첨부할 수 있습니다.', quadBox);
+      files.slice(0, Math.max(0, room)).forEach(function (f) {
+        photoPending++;
+        resizeImage(f).then(function (dataUrl) {
+          beforePhotos.push({ name: f.name, dataUrl: dataUrl });
+          renderPhotos();
+        }).catch(function () {
+          showError('사진을 불러오지 못했습니다. JPG·PNG 사진으로 다시 첨부해 주세요.', quadBox);
+        }).then(function () { photoPending--; });
+      });
+    });
+    photoPreview.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rm]');
+      if (!b) return;
+      beforePhotos.splice(+b.getAttribute('data-rm'), 1);
+      renderPhotos();
+    });
+  }
+
   // option toggle
   // 개별 지원이 왼쪽·기본값, 전체 지원이 오른쪽
   var supportType = 'individual';
@@ -392,6 +462,7 @@
       x.style.color = x.getAttribute('data-opt') === supportType ? 'var(--on-accent)' : 'var(--muted)';
     });
     brandSelect.style.display = supportType === 'individual' ? 'block' : 'none';
+    updateQuadBox();
   }
   optBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -445,6 +516,7 @@
         '</div>';
     }).join('');
     selCount.textContent = selected.length > 0 ? '· ' + selected.length + '개 선택됨' : '';
+    updateQuadBox();
   }
   function guideUrl(fb) {
     var g = (fb.links || []).filter(function (l) { return l.label.indexOf('가이드') > -1; })[0];
@@ -723,6 +795,7 @@
   function resetForm() {
     form.reset();
     selected = []; renderBrands();
+    beforePhotos = []; renderPhotos();
     setAgreed(false);
     setSupportType('individual');
     hideError();
@@ -738,6 +811,7 @@
     if (!igUrl) { showError('인스타그램 계정을 다시 확인해 주세요. @username 또는 프로필 링크를 입력하시면 됩니다.', form.querySelector('[name="instagram"]')); return; }
     var unagreed = firstUnagreed();
     if (unagreed) { showError('필수 동의 항목에 모두 체크해 주세요.', unagreed); return; }
+    if (quadIncluded() && photoPending > 0) { showError('비포 사진을 불러오는 중입니다. 잠시 후 다시 제출해 주세요.', quadBox); return; }
 
     var addressFull = (val('address') + ' ' + val('addressDetail')).trim();
     var payload = {
@@ -752,7 +826,10 @@
       zonecode: val('zip'),
       address: addressFull,
       notes: val('memo'),
-      agree: '동의'
+      agree: '동의',
+      before_photos: quadIncluded() ? beforePhotos.map(function (p) {
+        return { name: p.name, mime: 'image/jpeg', data: p.dataUrl.split(',')[1] };
+      }) : []
     };
 
     var submitBtn = document.getElementById('submitBtn');
