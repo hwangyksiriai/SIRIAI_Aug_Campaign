@@ -40,7 +40,8 @@ var BRAND_COLUMNS = [
 
 // 나중에 추가된 브랜드 컬럼: 헷갈리지 않도록 시트 맨 뒤(동의여부 다음)에 붙인다.
 var EXTRA_BRAND_COLUMNS = [
-  'FROM9 (프롬나인)'
+  'FROM9 (프롬나인)',   // 삭제된 브랜드 — 기존 기록 보존용
+  'Quadthera (쿼드쎄라)'
 ];
 
 var ALL_BRAND_COLUMNS = BRAND_COLUMNS.concat(EXTRA_BRAND_COLUMNS);
@@ -246,7 +247,7 @@ function json_(obj) {
  * 시트에 샘플 4줄(5만·10만 고료요청·20만·50만)이 들어갑니다. 확인 후 행을 지워주세요.
  */
 function testAppend() {
-  var brands = ['루솜 LUSOM', 'LOYR (로이어)', 'it:fu (잇퓨)', 'PURCELL (퍼셀)', 'FROM9 (프롬나인)', 'Re:Nnocent (리노센트랩)'];
+  var brands = ['루솜 LUSOM', 'LOYR (로이어)', 'it:fu (잇퓨)', 'PURCELL (퍼셀)', 'Re:Nnocent (리노센트랩)', 'Quadthera (쿼드쎄라)'];
   var base = {
     division: '신규',
     instagram: '@test',
@@ -257,7 +258,7 @@ function testAppend() {
     agree: '동의'
   };
   [
-    Object.assign({}, base, { amount: '50,000원',  support_type: '개별 지원', brands: ['FROM9 (프롬나인)'], name: '테스트A', notes: '' }),
+    Object.assign({}, base, { amount: '50,000원',  support_type: '개별 지원', brands: ['Quadthera (쿼드쎄라)'], name: '테스트A', notes: '' }),
     Object.assign({}, base, { amount: '100,000원', support_type: '개별 지원', brands: ['루솜 LUSOM', 'PURCELL (퍼셀)'], name: '테스트B', notes: '고료 15만원 희망합니다' }),
     Object.assign({}, base, { amount: '200,000원', support_type: '전체 지원', brands: brands, name: '테스트C', notes: '' }),
     Object.assign({}, base, { amount: '500,000원', support_type: '개별 지원', brands: ['Re:Nnocent (리노센트랩)'], name: '테스트D', notes: '' })
