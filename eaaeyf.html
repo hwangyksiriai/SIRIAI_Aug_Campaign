@@ -507,7 +507,7 @@
   ];
   // 쿼드쎄라 방문형 임시 숨김 스위치: true=숨김, false=다시 노출
   var QUAD_VISIT = 'Quadthera (쿼드쎄라) 방문형';
-  var HIDE_QUAD_VISIT = true;
+  var HIDE_QUAD_VISIT = false;
   if (HIDE_QUAD) formBrands = formBrands.filter(function (fb) { return fb.name !== QUAD; });
   if (HIDE_QUAD_VISIT) formBrands = formBrands.filter(function (fb) { return fb.name !== QUAD_VISIT; });
   var selected = [];
