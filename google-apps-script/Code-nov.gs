@@ -46,7 +46,8 @@ var BRAND_COLUMNS = [
 // 나중에 추가된 브랜드 컬럼: 헷갈리지 않도록 시트 맨 뒤(동의여부 다음)에 붙인다.
 var EXTRA_BRAND_COLUMNS = [
   'FROM9 (프롬나인)',   // 삭제된 브랜드 — 기존 기록 보존용
-  'Quadthera (쿼드쎄라)'
+  'Quadthera (쿼드쎄라)',
+  'Quadthera (쿼드쎄라) 방문형'
 ];
 
 var ALL_BRAND_COLUMNS = BRAND_COLUMNS.concat(EXTRA_BRAND_COLUMNS);

@@ -236,7 +236,7 @@
     <div style="margin-top: 24px; padding: 22px 24px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid var(--accent);">
       <div style="font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 10px;">📅 브랜드별 진행 일정 안내</div>
       <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; line-height: 1.65; color: var(--text); word-break: keep-all;">
-        <div><b>루솜 · 로이어 · 잇퓨 · 퍼셀 · 리노센트랩 · 쿼드쎄라</b> — 1월 중 진행 예정입니다. 자세한 일정은 각 브랜드 프로모션에 따라 달라질 예정이며, 선정 후 개별 안내드립니다. 진행 일정은 조율 가능합니다.</div>
+        <div><b>루솜 · 로이어 · 잇퓨 · 퍼셀 · 리노센트랩<span data-quad-only> · 쿼드쎄라</span></b> — 1월 중 진행 예정입니다. 자세한 일정은 각 브랜드 프로모션에 따라 달라질 예정이며, 선정 후 개별 안내드립니다. 진행 일정은 조율 가능합니다.</div>
       </div>
     </div>
   </section>
@@ -392,13 +392,16 @@
   // 쿼드쎄라: 지원 시 주의사항 + 비포 사진(필수, 1~3장). 쿼드쎄라를 고르거나 전체 지원일 때만 보인다.
   // 사진은 긴 변 1600px JPEG로 줄여서 보낸다. (시트 스크립트가 구글 드라이브에 저장하고 링크를 남긴다)
   var QUAD = 'Quadthera (쿼드쎄라)';
+  // 쿼드쎄라 임시 숨김 스위치: true=숨김(브랜드 카드·선택지·비포 사진 칸·일정 문구 모두 제외), false=다시 노출
+  var HIDE_QUAD = true;
+  if (HIDE_QUAD) Array.prototype.forEach.call(document.querySelectorAll('[data-quad-only]'), function (el) { el.style.display = 'none'; });
   var MAX_PHOTOS = 3;
   var quadBox = document.getElementById('quadBox');
   var photoInput = document.getElementById('beforePhotos');
   var photoPreview = document.getElementById('beforePreview');
   var beforePhotos = [];
   var photoPending = 0;
-  function quadIncluded() { return supportType === 'all' || (selected || []).indexOf(QUAD) > -1; }
+  function quadIncluded() { if (HIDE_QUAD) return false; return supportType === 'all' || (selected || []).indexOf(QUAD) > -1; }
   function updateQuadBox() { if (quadBox) quadBox.style.display = quadIncluded() ? 'block' : 'none'; }
   function resizeImage(file) {
     return new Promise(function (resolve, reject) {
@@ -496,8 +499,13 @@
     { name: 'Quadthera (쿼드쎄라)', desc: '3·10·19MHz 3중 교차 초음파 기반 트러블 집중 홈에스테틱 디바이스 ‘미니티탄(MINI TITAN)’을 선보이는 뷰티 디바이스 브랜드', links: [
         { label: '인스타그램 →', url: 'https://www.instagram.com/quadthera.official/' },
         { label: '가이드라인 보기 →', url: 'https://quadthera-teenz-guide.vercel.app/mini-titan/index.html' }
+      ] },
+    { name: 'Quadthera (쿼드쎄라) 방문형', desc: '올리브영 성수 팝업에 직접 방문해 쿼드쎄라 틴즈를 경험하고 콘텐츠를 제작하는 방문형 캠페인', links: [
+        { label: '인스타그램 →', url: 'https://www.instagram.com/quadthera.official/' },
+        { label: '가이드라인 보기 →', url: 'https://quadthera-teenz-guide.vercel.app/j-type-4/index.html' }
       ] }
   ];
+  if (HIDE_QUAD) formBrands = formBrands.filter(function (fb) { return fb.name !== QUAD; });
   var selected = [];
   var grid = document.getElementById('brandGrid');
   var selCount = document.getElementById('selCount');
